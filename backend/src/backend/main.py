@@ -1,8 +1,8 @@
 from datetime import timezone, datetime
-from fastapi import FastAPI
-from fastapi.responses import JSONResponse
+from fastapi import FastAPI, HTTPException
+from fastapi.responses import JSONResponse, RedirectResponse
 from sqlalchemy import text
-from sqlmodel import Session
+from sqlmodel import Session, select
 from backend.base62 import encode_base_62, decode_base_62
 from backend.models import ShortURL
 
@@ -11,7 +11,7 @@ from backend.db import engine
 app = FastAPI()
 
 @app.post("/shorten")
-def post_shorten(url: str):
+def post_shorten(url: str) -> str:
     # save url to db
     with Session(engine) as session:
         entry = ShortURL(long_url=url, created_at=datetime.now(timezone.utc))
@@ -21,6 +21,16 @@ def post_shorten(url: str):
         # generate code from the entry's unique id
         code = encode_base_62(entry.id)
         return {"code" : code}
+
+@app.get("/{code}")
+def redirect_to_url(code: str) -> RedirectResponse:
+    id = decode_base_62(code)
+    with Session(engine) as session:
+        result = session.get(ShortURL, id)
+        if not result:
+            raise HTTPException(status_code=404, detail="URL was not found in database")
+        return RedirectResponse(status_code=307, url=result.long_url)
+        
 
 @app.get("/health")
 def get_health():
