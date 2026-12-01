@@ -15,7 +15,7 @@ app = FastAPI()
 def post_shorten(auth_key: str, url: str) -> str:
     # save url to db
     server_secret = os.environ["SERVER_SECRET"]
-    if auth_key != server_secret:
+    if not auth_key or auth_key != server_secret:
         raise HTTPException(status_code=401, detail="Incorrect Server Secret")
     with Session(engine) as session:
         entry = ShortURL(long_url=url, created_at=datetime.now(timezone.utc))
@@ -28,10 +28,6 @@ def post_shorten(auth_key: str, url: str) -> str:
 
 @app.get("/{code}")
 def redirect_to_url(auth_key: str, code: str) -> RedirectResponse:
-    server_secret = os.environ["SERVER_SECRET"]
-    if auth_key != server_secret:
-        raise HTTPException(status_code=401, detail="Incorrect Server Secret")
-    
     id = decode_base_62(code)
     with Session(engine) as session:
         result = session.get(ShortURL, id)
