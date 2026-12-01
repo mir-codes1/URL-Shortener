@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Shorten</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <main class="card">
+    <h1>Shorten a link</h1>
+    <p class="sub">Paste a long URL and get a short one back.</p>
+
+    <form id="shorten-form" novalidate>
+      <label for="url-input" class="visually-hidden">Long URL</label>
+      <input
+        id="url-input"
+        name="url"
+        type="url"
+        placeholder="https://example.com/a/very/long/link"
+        autocomplete="off"
+        required
+      >
+      <button id="submit-btn" type="submit">Shorten</button>
+    </form>
+
+    <p id="error" class="error" role="alert" hidden></p>
+
+    <div id="result" class="result" hidden>
+      <a id="short-link" href="#" target="_blank" rel="noopener"></a>
+      <button id="copy-btn" type="button" class="secondary">Copy</button>
+    </div>
+  </main>
+</body>
+</html>
