@@ -1,3 +1,4 @@
+from datetime import timezone, datetime
 from fastapi import FastAPI
 from fastapi.responses import JSONResponse
 from sqlalchemy import text
@@ -10,17 +11,16 @@ from backend.db import engine
 app = FastAPI()
 
 @app.post("/shorten")
-def post_shorten(url: String):
+def post_shorten(url: str):
     # save url to db
     with Session(engine) as session:
-        entry = ShortURL(url)
+        entry = ShortURL(long_url=url, created_at=datetime.now(timezone.utc))
         session.add(entry)
         session.commit()
         session.refresh(entry)
         # generate code from the entry's unique id
         code = encode_base_62(entry.id)
         return {"code" : code}
-    
 
 @app.get("/health")
 def get_health():
