@@ -11,8 +11,21 @@ from backend.db import engine
 
 app = FastAPI()
 
+@app.get("/health")
+def get_health():
+    try:
+        with engine.connect() as conn:
+            conn.execute(text("SELECT 1"))
+        db_status = "ok"
+    except Exception:
+        db_status = "Failed to connect to database"
+    
+    if db_status == "ok":
+        return JSONResponse(status_code=200, content={"message" : db_status})
+    return JSONResponse(status_code=503, content={"message" : db_status})
+
 @app.post("/shorten")
-def post_shorten(auth_key: str, url: str) -> str:
+def post_shorten(auth_key: str, url: str) -> dict:
     # save url to db
     server_secret = os.environ["SERVER_SECRET"]
     if not auth_key or auth_key != server_secret:
@@ -27,23 +40,10 @@ def post_shorten(auth_key: str, url: str) -> str:
         return {"code" : code}
 
 @app.get("/{code}")
-def redirect_to_url(auth_key: str, code: str) -> RedirectResponse:
+def redirect_to_url(code: str) -> RedirectResponse:
     id = decode_base_62(code)
     with Session(engine) as session:
         result = session.get(ShortURL, id)
         if not result:
             raise HTTPException(status_code=404, detail="URL was not found in database")
         return RedirectResponse(status_code=307, url=result.long_url)
-
-@app.get("/health")
-def get_health():
-    try:
-        with engine.connect() as conn:
-            conn.execute(text("SELECT 1"))
-        db_status = "ok"
-    except Exception:
-        db_status = "Failed to connect to database"
-    
-    if db_status == "ok":
-        return JSONResponse(status_code=200, content={"message" : db_status})
-    return JSONResponse(status_code=503, content={"message" : db_status})
